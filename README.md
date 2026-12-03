@@ -5,6 +5,7 @@ Aplicação web em Streamlit que recebe um arquivo TXT com um artigo ou notícia
 ## Como funciona
 
 1. Envie um arquivo `.txt` e pressione **Gerar resumo**. O arquivo deve estar codificado em UTF-8.
+   - Há um exemplo pronto em `txt/exemplo.txt`, que pode ser enviado para testar o app.
 2. Escolha o modo no switch **Modo IA**:
    - **Desativado — Código:** o app separa as frases, converte palavras para minúsculas, remove pontuação e stopwords, conta frequências e pontua as frases somando a frequência global de cada palavra. Palavras repetidas na frase contribuem a cada ocorrência. Seleciona as quatro maiores pontuações; empates mantêm a ordem original. Com uma chave configurada, o Gemini também pode explicar as pontuações já calculadas.
    - **IA:** o Gemini recebe o texto integral e executa essas etapas, incluindo a análise de todas as frases e a escolha de quatro índices. Um prompt fixo em português orienta o modelo a não parafrasear nem inventar frases. A resposta deve seguir um schema JSON com frequências, pontuações e seleção.
@@ -69,7 +70,7 @@ Ou, manualmente:
 .venv\Scripts\streamlit.exe run streamlit_chatbot.py
 ```
 
-Na página, selecione **Código** ou **IA**, envie um arquivo TXT e pressione **Gerar resumo**. O app apresenta as frases escolhidas, as pontuações, frequências e a comparação entre as contagens.
+Na página, deixe o switch **Modo IA** desligado para usar Código ou ligue-o para usar IA. Envie um arquivo TXT — por exemplo, `txt/exemplo.txt` — e pressione **Gerar resumo**. O app apresenta as frases escolhidas, as pontuações, frequências e a comparação entre as contagens.
 
 ## Testes
 
@@ -87,6 +88,8 @@ Os testes do algoritmo, da leitura UTF-8, da resposta JSON do Gemini e da interf
 ├── resumidor.py                  # leitura, pré-processamento, frequência e seleção
 ├── gemini_explicador.py          # explicação complementar via Gemini
 ├── gemini_resumidor.py           # análise e seleção estruturadas pelo Gemini
+├── txt/
+│   └── exemplo.txt               # texto de exemplo para testar o resumo
 ├── testes/
 │   ├── teste_resumidor.py        # algoritmo local e explicação simulada
 │   ├── teste_gemini_resumidor.py # schema e validação da resposta de IA
