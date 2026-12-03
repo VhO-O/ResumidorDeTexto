@@ -1,28 +1,28 @@
 # Resumidor Automático de Textos
 
-Aplicação web em Streamlit que recebe um arquivo TXT com um artigo ou notícia e gera um **resumo extrativo**: seleciona frases do próprio texto usando a frequência das palavras. O programa calcula a pontuação e escolhe as frases; o Gemini é opcional e serve somente para explicar esse cálculo — não cria nem altera o resumo.
+Aplicação web em Streamlit que recebe um arquivo TXT com um artigo ou notícia e gera um **resumo extrativo** com quatro frases do próprio texto. O usuário escolhe entre dois modos: **Código**, que calcula frequências e seleciona as frases localmente, e **IA**, em que o Gemini executa essas etapas e retorna o resultado em JSON validado.
 
 ## Como funciona
 
 1. Envie um arquivo `.txt` e pressione **Gerar resumo**. O arquivo deve estar codificado em UTF-8.
-2. O app separa o conteúdo em frases, preservando o texto original para exibição. Quebras de linha usadas apenas para formatar o texto são mantidas dentro da frase.
-3. Para o cálculo, converte as palavras para minúsculas, remove pontuação e stopwords em português.
-4. Conta quantas vezes cada palavra restante aparece no texto inteiro.
-5. Calcula a pontuação de cada frase somando a frequência global de cada palavra que ocorre nela. Se uma palavra aparecer mais de uma vez na frase, sua frequência contribui a cada ocorrência.
-6. Seleciona as quatro frases com maiores pontuações. Empates são resolvidos pela ordem de origem; as frases selecionadas também são exibidas na ordem original do artigo.
-7. Mostra a quantidade de frases no texto original e no resumo — por exemplo, **20 frases → 4 frases**. Também permite consultar a pontuação de todas as frases e as 20 palavras mais frequentes.
-8. Se `GEMINI_API_KEY` estiver configurada, o Gemini recebe as frases selecionadas e os dados de frequência/pontuação para gerar uma explicação em português. Ele não escolhe, reescreve nem substitui as frases.
+2. Escolha o modo no switch **Modo IA**:
+   - **Desativado — Código:** o app separa as frases, converte palavras para minúsculas, remove pontuação e stopwords, conta frequências e pontua as frases somando a frequência global de cada palavra. Palavras repetidas na frase contribuem a cada ocorrência. Seleciona as quatro maiores pontuações; empates mantêm a ordem original. Com uma chave configurada, o Gemini também pode explicar as pontuações já calculadas.
+   - **IA:** o Gemini recebe o texto integral e executa essas etapas, incluindo a análise de todas as frases e a escolha de quatro índices. Um prompt fixo em português orienta o modelo a não parafrasear nem inventar frases. A resposta deve seguir um schema JSON com frequências, pontuações e seleção.
+3. O app valida a estrutura da resposta da IA, a quantidade de quatro frases distintas, os índices e se as frases analisadas constam literalmente no arquivo. A exibição usa o texto original.
+4. Nos dois modos, o app compara a contagem de frases do original com as quatro do resumo — por exemplo, **20 frases → 4 frases** — e permite consultar as pontuações de todas as frases e as 20 palavras mais frequentes.
 
-Textos com menos de quatro frases usam todas as frases disponíveis. Arquivos vazios, sem frases identificáveis ou que não possam ser decodificados como UTF-8 são informados ao usuário. Se a chave não estiver configurada ou a API falhar, o resumo calculado continua visível; apenas a explicação do Gemini fica indisponível.
+O modo Código funciona sem chave de API. O modo IA exige `GEMINI_API_KEY`; se ela estiver ausente, a chamada falhar ou a resposta for inválida, o app mostra um erro e não gera resumo nesse modo (sem fallback automático para Código). A validação verifica formato, índices e correspondência literal, mas não consegue garantir que o modelo calculou semanticamente as frequências e pontuações corretamente.
+
+Arquivos vazios ou que não possam ser decodificados como UTF-8 são informados ao usuário. O modo IA exige ao menos quatro frases para gerar o resumo solicitado.
 
 ## Tecnologias
 
 - Python 3.10+
 - Streamlit, para interface e upload do arquivo
-- Google Gen AI Python SDK (`google-genai`), para a explicação complementar
+- Google Gen AI Python SDK (`google-genai`), para geração e explicação do resumo no modo IA
 - `python-dotenv`, para carregar a chave opcional de `.env`
 
-O pré-processamento, a contagem, a pontuação e a seleção são executados localmente com a biblioteca padrão do Python e não dependem da API.
+No modo Código, o pré-processamento, a contagem, a pontuação e a seleção são executados localmente com a biblioteca padrão do Python. No modo IA, o Gemini realiza essas etapas.
 
 ## Instalação e execução
 
@@ -41,9 +41,9 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 2. Configurar o Gemini (opcional)
+### 2. Configurar o Gemini (necessário para o modo IA)
 
-O resumo funciona sem chave. Para habilitar somente a explicação do Gemini, crie `.env` a partir do exemplo e adicione sua chave:
+O modo Código funciona sem chave. Para habilitar o modo IA, crie `.env` a partir do exemplo e adicione sua chave:
 
 ```powershell
 Copy-Item .env.example .env
@@ -55,7 +55,7 @@ Conteúdo de `.env`:
 GEMINI_API_KEY="sua_chave_aqui"
 ```
 
-A chave pode ser obtida no [Google AI Studio](https://aistudio.google.com/apikey). A aplicação usa o modelo `gemini-3.8-flash` para explicar os cálculos, não para gerar ou selecionar as frases do resumo.
+A chave pode ser obtida no [Google AI Studio](https://aistudio.google.com/apikey). A aplicação usa o modelo `gemini-3.8-flash` no modo IA para analisar o texto e selecionar as frases.
 
 ### 3. Iniciar o app
 
@@ -69,11 +69,11 @@ Ou, manualmente:
 .venv\Scripts\streamlit.exe run streamlit_chatbot.py
 ```
 
-Na página, envie um arquivo TXT e pressione **Gerar resumo**. O app apresenta as quatro frases escolhidas, suas pontuações, a contagem de frases original e resumida e, quando disponível, a explicação do Gemini.
+Na página, selecione **Código** ou **IA**, envie um arquivo TXT e pressione **Gerar resumo**. O app apresenta as frases escolhidas, as pontuações, frequências e a comparação entre as contagens.
 
 ## Testes
 
-Os testes do algoritmo, da leitura UTF-8, da integração com o Gemini e do fluxo de upload usam um cliente falso; **não fazem chamadas reais à API**:
+Os testes do algoritmo, da leitura UTF-8, da resposta JSON do Gemini e da interface usam clientes falsos; **não fazem chamadas reais à API**:
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s testes -v
@@ -86,13 +86,14 @@ Os testes do algoritmo, da leitura UTF-8, da integração com o Gemini e do flux
 ├── streamlit_chatbot.py          # interface Streamlit e fluxo de upload
 ├── resumidor.py                  # leitura, pré-processamento, frequência e seleção
 ├── gemini_explicador.py          # explicação complementar via Gemini
+├── gemini_resumidor.py           # análise e seleção estruturadas pelo Gemini
 ├── testes/
-│   ├── teste_resumidor.py        # algoritmo e integração simulada
-│   └── teste_apptest.py          # interface e upload com Streamlit AppTest
+│   ├── teste_resumidor.py        # algoritmo local e explicação simulada
+│   ├── teste_gemini_resumidor.py # schema e validação da resposta de IA
+│   └── teste_apptest.py          # modos, upload e erros com Streamlit AppTest
 ├── docs/
 │   └── Instrucoes.md             # requisitos da atividade
 ├── requirements.txt
 ├── Makefile
 └── .env.example
 ```
-

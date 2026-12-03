@@ -1,4 +1,5 @@
 import os
+import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,11 +9,45 @@ from streamlit.testing.v1 import AppTest
 
 
 APP = Path(__file__).resolve().parents[1] / "streamlit_chatbot.py"
+AI_TEXT = (
+    "Energia energia avança. Energia limpa cresce. "
+    "Energia limpa inspira. Comunidade muda. "
+    "Novas usinas serão construídas."
+)
+AI_RESPONSE = {
+    "original_sentence_count": 5,
+    "word_frequencies": [
+        {"word": "energia", "count": 4},
+        {"word": "avança", "count": 1},
+        {"word": "limpa", "count": 2},
+        {"word": "cresce", "count": 1},
+        {"word": "inspira", "count": 1},
+        {"word": "comunidade", "count": 1},
+        {"word": "muda", "count": 1},
+        {"word": "novas", "count": 1},
+        {"word": "usinas", "count": 1},
+        {"word": "serão", "count": 1},
+        {"word": "construídas", "count": 1},
+    ],
+    "sentence_analysis": [
+        {"index": 1, "text": "Energia energia avança.", "score": 9},
+        {"index": 2, "text": "Energia limpa cresce.", "score": 7},
+        {"index": 3, "text": "Energia limpa inspira.", "score": 7},
+        {"index": 4, "text": "Comunidade muda.", "score": 2},
+        {"index": 5, "text": "Novas usinas serão construídas.", "score": 4},
+    ],
+    "selected_sentence_indices": [1, 2, 3, 5],
+}
 
 
 class FakeInteractions:
+    def __init__(self, output_text="As frases escolhidas tiveram maiores pontuações."):
+        self.output_text = output_text
+        self.calls = []
+
     def create(self, **kwargs):
-        return SimpleNamespace(output_text="As frases escolhidas tiveram maiores pontuações.")
+        self.calls.append(kwargs)
+        return SimpleNamespace(output_text=self.output_text)
 
 
 class ResumidorAppTests(unittest.TestCase):
@@ -50,6 +85,85 @@ class ResumidorAppTests(unittest.TestCase):
         self.assertEqual(app.metric[0].value, "5")
         self.assertEqual(app.metric[1].value, "4")
         self.assertIn("Explicação do Gemini", [item.value for item in app.subheader])
+
+    def test_mode_switch_offers_code_and_ai(self):
+        app = AppTest.from_file(str(APP)).run()
+
+        self.assertEqual(app.toggle[0].label, "Modo IA (desativado = Código)")
+        self.assertFalse(app.toggle[0].value)
+
+    def test_ai_mode_displays_gemini_selected_sentences_and_scores(self):
+        fake_client = SimpleNamespace(
+            interactions=FakeInteractions(json.dumps(AI_RESPONSE))
+        )
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
+            patch("google.genai.Client", return_value=fake_client),
+            patch("resumidor.summarize_text") as code_summarizer,
+        ):
+            app = AppTest.from_file(str(APP)).run()
+            app.toggle[0].set_value(True).run()
+            app.file_uploader[0].set_value(
+                ("artigo.txt", AI_TEXT.encode("utf-8"), "text/plain")
+            )
+            app.run()
+            app.button[0].click().run()
+
+        self.assertFalse(app.exception)
+        self.assertEqual(app.metric[0].value, "5")
+        self.assertEqual(app.metric[1].value, "4")
+        displayed = "\n".join(element.value for element in app.markdown)
+        displayed += "\n" + "\n".join(element.value for element in app.caption)
+        self.assertIn("Energia energia avança.", displayed)
+        self.assertIn("Energia limpa cresce.", displayed)
+        self.assertIn("Energia limpa inspira.", displayed)
+        self.assertIn("Novas usinas serão construídas.", displayed)
+        self.assertIn("Pontuação: 9", displayed)
+        self.assertIn("energia: 4", displayed)
+        self.assertEqual(len(fake_client.interactions.calls), 1)
+        code_summarizer.assert_not_called()
+
+    def test_ai_api_error_shows_error_without_falling_back_to_code(self):
+        class BrokenInteractions:
+            def create(self, **kwargs):
+                raise RuntimeError("API indisponível")
+
+        fake_client = SimpleNamespace(interactions=BrokenInteractions())
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
+            patch("google.genai.Client", return_value=fake_client),
+            patch(
+                "resumidor.summarize_text",
+                side_effect=AssertionError("modo Código não deve rodar"),
+            ),
+        ):
+            app = AppTest.from_file(str(APP)).run()
+            app.toggle[0].set_value(True).run()
+            app.file_uploader[0].set_value(
+                ("artigo.txt", AI_TEXT.encode("utf-8"), "text/plain")
+            )
+            app.run()
+            app.button[0].click().run()
+
+        self.assertFalse(app.exception)
+        self.assertIn("Não foi possível gerar o resumo com a IA", app.error[0].value)
+        self.assertEqual(len(app.metric), 0)
+        self.assertNotIn("Resumo", [item.value for item in app.subheader])
+
+    def test_ai_mode_without_api_key_shows_error_without_summary(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+            app = AppTest.from_file(str(APP)).run()
+            app.toggle[0].set_value(True).run()
+            app.file_uploader[0].set_value(
+                ("artigo.txt", AI_TEXT.encode("utf-8"), "text/plain")
+            )
+            app.run()
+            app.button[0].click().run()
+
+        self.assertFalse(app.exception)
+        self.assertIn("GEMINI_API_KEY", app.error[0].value)
+        self.assertEqual(len(app.metric), 0)
+        self.assertNotIn("Resumo", [item.value for item in app.subheader])
 
 
 if __name__ == "__main__":
