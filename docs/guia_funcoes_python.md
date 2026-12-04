@@ -351,12 +351,3 @@ os testes não precisam de chave de API nem consomem tokens.
   falha da API aparece como erro e não aciona o modo Código.
 - `test_ai_mode_without_api_key_shows_error_without_summary`: verifica que a
   falta da chave interrompe o modo IA sem exibir resumo.
-
----
-
-## Sugestão de explicação na apresentação
-
-> “No modo Código, o programa faz os cálculos localmente. No modo IA, o
-> programa só organiza as frases com IDs para evitar erros de numeração. O
-> Gemini calcula as frequências e pontuações e escolhe as quatro frases. Depois,
-> o programa confere se a resposta corresponde às frases originais.”

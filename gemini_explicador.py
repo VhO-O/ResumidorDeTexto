@@ -5,7 +5,7 @@ import json
 from resumidor import SummaryResult, preprocess_sentence
 
 
-MODEL_NAME = "gemini-3.8-flash"
+MODEL_NAME = "gemini-3.5-flash"
 
 SYSTEM_INSTRUCTION = (
     "Explique em português do Brasil como as frequências e pontuações já "
