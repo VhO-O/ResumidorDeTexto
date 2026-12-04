@@ -1,6 +1,6 @@
 # Resumidor Automático de Textos
 
-Aplicação web em Streamlit que recebe um arquivo TXT com um artigo ou notícia e gera um **resumo extrativo** com quatro frases do próprio texto. O usuário escolhe entre dois modos: **Código**, que calcula frequências e seleciona as frases localmente, e **IA**, em que o Gemini executa essas etapas e retorna o resultado em JSON validado.
+Aplicação web em Streamlit que recebe um arquivo TXT com um artigo ou notícia e gera um **resumo extrativo** com quatro frases do próprio texto. O usuário escolhe entre dois modos: **Código**, que calcula frequências e seleciona as frases localmente, e **IA**, em que o Gemini analisa as frases e retorna o resultado em JSON validado.
 
 ## Como funciona
 
@@ -8,11 +8,11 @@ Aplicação web em Streamlit que recebe um arquivo TXT com um artigo ou notícia
    - Há um exemplo pronto em `txt/exemplo.txt`, que pode ser enviado para testar o app.
 2. Escolha o modo no switch **Modo IA**:
    - **Desativado — Código:** o app separa as frases, converte palavras para minúsculas, remove pontuação e stopwords, conta frequências e pontua as frases somando a frequência global de cada palavra. Palavras repetidas na frase contribuem a cada ocorrência. Seleciona as quatro maiores pontuações; empates mantêm a ordem original. Com uma chave configurada, o Gemini também pode explicar as pontuações já calculadas.
-   - **IA:** o Gemini recebe o texto integral e executa essas etapas, incluindo a análise de todas as frases e a escolha de quatro índices. Um prompt fixo em português orienta o modelo a não parafrasear nem inventar frases. A resposta deve seguir um schema JSON com frequências, pontuações e seleção.
-3. O app valida a estrutura da resposta da IA, a quantidade de quatro frases distintas, os índices e se as frases analisadas constam literalmente no arquivo. A exibição usa o texto original.
+   - **IA:** o programa separa e identifica as frases com IDs estáveis. O Gemini recebe essas frases e faz o pré-processamento das palavras, conta frequências, calcula as pontuações e escolhe quatro IDs. Um prompt fixo em português orienta o modelo a não parafrasear nem inventar frases. A resposta deve seguir um schema JSON com frequências, pontuações e seleção.
+3. O app valida a estrutura da resposta da IA, a quantidade de quatro frases distintas, os IDs e se cada frase corresponde literalmente ao texto original. Os IDs são convertidos para as posições locais e a exibição usa o texto do arquivo.
 4. Nos dois modos, o app compara a contagem de frases do original com as quatro do resumo — por exemplo, **20 frases → 4 frases** — e permite consultar as pontuações de todas as frases e as 20 palavras mais frequentes.
 
-O modo Código funciona sem chave de API. O modo IA exige `GEMINI_API_KEY`; se ela estiver ausente, a chamada falhar ou a resposta for inválida, o app mostra um erro e não gera resumo nesse modo (sem fallback automático para Código). A validação verifica formato, índices e correspondência literal, mas não consegue garantir que o modelo calculou semanticamente as frequências e pontuações corretamente.
+O modo Código funciona sem chave de API. O modo IA exige `GEMINI_API_KEY`; se ela estiver ausente, a chamada falhar ou a resposta for inválida, o app mostra um erro e não gera resumo nesse modo (sem fallback automático para Código). A validação verifica formato, IDs e correspondência literal, mas não consegue garantir que o modelo calculou semanticamente as frequências e pontuações corretamente.
 
 Arquivos vazios ou que não possam ser decodificados como UTF-8 são informados ao usuário. O modo IA exige ao menos quatro frases para gerar o resumo solicitado.
 
@@ -20,10 +20,10 @@ Arquivos vazios ou que não possam ser decodificados como UTF-8 são informados 
 
 - Python 3.10+
 - Streamlit, para interface e upload do arquivo
-- Google Gen AI Python SDK (`google-genai`), para geração e explicação do resumo no modo IA
+- Google Gen AI Python SDK (`google-genai`), para o resumo no modo IA e a explicação opcional no modo Código
 - `python-dotenv`, para carregar a chave opcional de `.env`
 
-No modo Código, o pré-processamento, a contagem, a pontuação e a seleção são executados localmente com a biblioteca padrão do Python. No modo IA, o Gemini realiza essas etapas.
+No modo Código, o pré-processamento, a contagem, a pontuação e a seleção são executados localmente com a biblioteca padrão do Python. No modo IA, o programa apenas separa e identifica as frases; o Gemini faz o pré-processamento das palavras, a contagem, a pontuação e a seleção.
 
 ## Instalação e execução
 
@@ -56,7 +56,7 @@ Conteúdo de `.env`:
 GEMINI_API_KEY="sua_chave_aqui"
 ```
 
-A chave pode ser obtida no [Google AI Studio](https://aistudio.google.com/apikey). A aplicação usa o modelo `gemini-3.8-flash` no modo IA para analisar o texto e selecionar as frases.
+A chave pode ser obtida no [Google AI Studio](https://aistudio.google.com/apikey). O modo IA usa o modelo `gemini-3.6-flash`, configurado em `gemini_resumidor.py`, para analisar as palavras e selecionar as frases.
 
 ### 3. Iniciar o app
 

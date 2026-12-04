@@ -22,7 +22,8 @@ use_ai = st.toggle(
     "Modo IA (desativado = Código)",
     value=False,
     help=(
-        "Ativado: o Gemini executa o pré-processamento, os cálculos e a seleção. "
+        "Ativado: o programa separa as frases; o Gemini faz o pré-processamento "
+        "das palavras, calcula frequências e pontuações e seleciona as frases. "
         "Desativado: o código calcula as frequências localmente."
     ),
 )
@@ -68,6 +69,12 @@ if uploaded_file is not None and st.button("Gerar resumo"):
     if not original_count or not summary_sentences:
         st.error("Não foi possível identificar frases no arquivo.")
         st.stop()
+
+    if use_ai:
+        st.caption(
+            "O programa separa e identifica as frases; a IA calcula as frequências, "
+            "pontua cada frase e escolhe as quatro do resumo."
+        )
 
     st.subheader("Resumo")
     for sentence in summary_sentences:

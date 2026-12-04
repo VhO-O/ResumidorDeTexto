@@ -15,7 +15,6 @@ AI_TEXT = (
     "Novas usinas serão construídas."
 )
 AI_RESPONSE = {
-    "original_sentence_count": 5,
     "word_frequencies": [
         {"word": "energia", "count": 4},
         {"word": "avança", "count": 1},
@@ -30,13 +29,13 @@ AI_RESPONSE = {
         {"word": "construídas", "count": 1},
     ],
     "sentence_analysis": [
-        {"index": 1, "text": "Energia energia avança.", "score": 9},
-        {"index": 2, "text": "Energia limpa cresce.", "score": 7},
-        {"index": 3, "text": "Energia limpa inspira.", "score": 7},
-        {"index": 4, "text": "Comunidade muda.", "score": 2},
-        {"index": 5, "text": "Novas usinas serão construídas.", "score": 4},
+        {"sentence_id": "S001", "text": "Energia energia avança.", "score": 9},
+        {"sentence_id": "S002", "text": "Energia limpa cresce.", "score": 7},
+        {"sentence_id": "S003", "text": "Energia limpa inspira.", "score": 7},
+        {"sentence_id": "S004", "text": "Comunidade muda.", "score": 2},
+        {"sentence_id": "S005", "text": "Novas usinas serão construídas.", "score": 4},
     ],
-    "selected_sentence_indices": [1, 2, 3, 5],
+    "selected_sentence_ids": ["S001", "S002", "S003", "S005"],
 }
 
 
@@ -120,6 +119,7 @@ class ResumidorAppTests(unittest.TestCase):
         self.assertIn("Novas usinas serão construídas.", displayed)
         self.assertIn("Pontuação: 9", displayed)
         self.assertIn("energia: 4", displayed)
+        self.assertIn("O programa separa e identifica as frases; a IA calcula", displayed)
         self.assertEqual(len(fake_client.interactions.calls), 1)
         code_summarizer.assert_not_called()
 

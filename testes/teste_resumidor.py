@@ -1,6 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
+from gemini_explicador import MODEL_NAME as EXPLANATION_MODEL_NAME
 from gemini_explicador import explain_result, safe_explain_result
 from resumidor import (
     decode_uploaded_text,
@@ -169,7 +170,7 @@ class GeminiExplanationTests(unittest.TestCase):
         request = interactions.calls[0]
         self.assertIn("energia energia.", request["input"])
         self.assertIn('"score": 6', request["input"])
-        self.assertEqual(request["model"], "gemini-3.8-flash")
+        self.assertEqual(request["model"], EXPLANATION_MODEL_NAME)
 
     def test_api_error_does_not_change_the_calculated_summary(self):
         result = summarize_text("energia energia. energia limpa.", limit=1)
